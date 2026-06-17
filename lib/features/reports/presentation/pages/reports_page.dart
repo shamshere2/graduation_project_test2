@@ -1,0 +1,102 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:taheal_platform/core/constants/app_colors.dart';
+import 'package:taheal_platform/features/children/presentation/navigation/children_navigation.dart';
+import 'package:taheal_platform/features/children/presentation/widgets/children_bottom_nav_bar.dart';
+import '../../models/report_model.dart';
+import '../../data/repositories/reports_repository_impl.dart';
+import '../../domain/usecases/get_report_details_usecase.dart';
+import '../cubit/report_details_cubit.dart';
+import '../pages/report_details_page.dart';
+import '../widgets/reports_app_bar.dart';
+import '../widgets/reports_header.dart';
+import '../widgets/report_card.dart';
+import '../widgets/reports_section_header.dart';
+
+class ReportsPage extends StatefulWidget {
+  const ReportsPage({super.key});
+
+  @override
+  State<ReportsPage> createState() => _ReportsPageState();
+}
+
+class _ReportsPageState extends State<ReportsPage> {
+  int _selectedNavIndex = 2;
+  late List<ReportModel> _reports;
+
+  @override
+  void initState() {
+    super.initState();
+    _reports = ReportModel.demoList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: const ReportsAppBar(title: 'تأهيل', notificationCount: 3),
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ReportsHeader(
+              title: 'أطفالك',
+              subtitle: 'إدارة ومتابعة أطفالك',
+            ),
+            const SizedBox(height: 32),
+            const ReportsSectionHeader(title: 'التقارير'),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _reports.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  return ReportCard(
+                    report: _reports[index],
+                    onViewTapped: () {
+                      final repository = ReportsRepositoryImpl();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => BlocProvider(
+                            create: (context) => ReportDetailsCubit(
+                              getReportDetailsUseCase: GetReportDetailsUseCase(repository),
+                              viewPdfUseCase: ViewPdfUseCase(repository),
+                              downloadPdfUseCase: DownloadPdfUseCase(repository),
+                              generatePdfUseCase: GeneratePdfUseCase(repository),
+                            ),
+                            child: const ReportDetailsPage(reportId: 1),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 40),
+          ],
+        ),
+      ),
+      bottomNavigationBar: ChildrenBottomNavBar(
+        selectedIndex: _selectedNavIndex,
+        onItemTapped: (index) {
+          setState(() => _selectedNavIndex = index);
+          _navigateToTab(index);
+        },
+      ),
+    );
+  }
+
+  void _navigateToTab(int index) {
+    ChildrenNavigation.handleChildrenBottomNav(
+      context,
+      index,
+      activeIndex: 2,
+    );
+  }
+}
